@@ -1,0 +1,53 @@
+name: render
+
+on:
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: "Rentang frame untuk klip uji, mis. 0-300 (kosongkan = render penuh)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Dependensi sistem (ffmpeg + pustaka Chrome headless)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Render video.mp4
+        run: |
+          mkdir -p out
+          FR=""
+          if [ -n "${{ github.event.inputs.frames }}" ]; then FR="--frames=${{ github.event.inputs.frames }}"; fi
+          npx remotion render src/index.ts Lyric out/video.mp4 --codec=h264 --crf=18 --concurrency=100% --gl=angle $FR
+
+      - name: Cek hasil
+        run: ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,pix_fmt -of compact out/video.mp4
+
+      - name: Release (video.mp4 langsung bisa diunduh)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: video-${{ github.run_number }}
+          name: video ${{ github.run_number }}
+          files: out/video.mp4
+
+      - name: Artifact cadangan
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: out/video.mp4 
