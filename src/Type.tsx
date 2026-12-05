@@ -1,23 +1,23 @@
 import React from 'react';
 import {Easing, interpolate, spring, useCurrentFrame} from 'remotion';
-import {FPS, Line, Tone, Word, fr, groupWords} from './data';
-import {montserrat, poppins} from './fonts';
+import {FPS, Line, Tone, fr, groupWords} from './data';
+import {FONT, FontKey, poppins} from './fonts';
 
-type P = {line: Line; sceneStart: number; sceneEnd: number; tone: Tone; index: number};
+type P = {line: Line; sceneStart: number; sceneEnd: number; tone: Tone; index: number; font: FontKey};
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const eoExpo = Easing.out(Easing.exp);
-
-/** frame lokal (relatif awal scene) dari detik lagu */
 const lf = (t: number, sceneStart: number) => fr(t) - sceneStart;
 
-/* ---------- WHISPER: kata kecil muncul halus (blur + naik + miring) ---------- */
-export const Whisper: React.FC<P> = ({line, sceneStart, sceneEnd, tone}) => {
+/* ---------- WHISPER ---------- */
+export const Whisper: React.FC<P> = ({line, sceneStart, sceneEnd, tone, font}) => {
   const f = useCurrentFrame();
+  const F = FONT[font];
   const color = tone === 'light' ? '#3a2f29' : '#ffffff';
   const endF = sceneEnd - sceneStart;
   const out = interpolate(f, [endF - 16, endF - 2], [0, 1], clamp);
-  const size = line.words.length > 6 ? 70 : 82;
+  const base = line.words.length > 6 ? 66 : 80;
+  const size = base * F.ws;
   const drift = interpolate(f, [0, endF], [0, 1], clamp);
   const activeIdx = line.words.reduce((a, w, i) => (f >= lf(w.s, sceneStart) ? i : a), -1);
   return (
@@ -28,7 +28,7 @@ export const Whisper: React.FC<P> = ({line, sceneStart, sceneEnd, tone}) => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        transform: `scale(${1 + drift * 0.07 + out * 0.12})`,
+        transform: `scale(${1 + drift * 0.05 + out * 0.12})`,
         opacity: 1 - out,
         filter: out > 0 ? `blur(${out * 12}px)` : undefined,
       }}
@@ -38,14 +38,18 @@ export const Whisper: React.FC<P> = ({line, sceneStart, sceneEnd, tone}) => {
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'center',
-          gap: `0 ${size * 0.42}px`,
-          maxWidth: 1500,
-          fontFamily: poppins,
-          fontWeight: 300,
+          gap: `0 ${size * 0.4}px`,
+          maxWidth: 1360,
+          fontFamily: F.family,
+          fontStyle: F.italic ? 'italic' : 'normal',
+          fontWeight: F.w,
           fontSize: size,
-          letterSpacing: '0.12em',
+          lineHeight: 1.25,
+          letterSpacing: F.ls,
+          textTransform: F.upper ? 'uppercase' : 'none',
           color,
-          textShadow: tone === 'dark' ? '0 0 30px rgba(255,255,255,0.45), 0 4px 24px rgba(0,0,0,0.5)' : '0 0 40px rgba(255,255,255,0.8)',
+          textShadow:
+            tone === 'dark' ? '0 0 30px rgba(255,255,255,0.4), 0 4px 26px rgba(0,0,0,0.75)' : '0 0 40px rgba(255,255,255,0.8)',
         }}
       >
         {line.words.map((w, i) => {
@@ -58,11 +62,10 @@ export const Whisper: React.FC<P> = ({line, sceneStart, sceneEnd, tone}) => {
               key={i}
               style={{
                 display: 'inline-block',
-                opacity: p * (isActive ? 1 : 0.62),
+                opacity: p * (isActive ? 1 : 0.66),
                 filter: `blur(${(1 - p) * 20}px)`,
                 transform: `translateY(${(1 - p) * 40}px) rotate(${arc * 10}deg) scale(${(isActive ? 1.07 : 1) * (0.9 + p * 0.1)})`,
-                fontWeight: isActive ? 500 : 300,
-                transition: 'none',
+                fontWeight: isActive ? F.wActive : F.w,
               }}
             >
               {w.t}
@@ -74,7 +77,6 @@ export const Whisper: React.FC<P> = ({line, sceneStart, sceneEnd, tone}) => {
   );
 };
 
-/* ---------- caption kecil di bawah (kata aktif menyala) ---------- */
 const Caption: React.FC<{line: Line; sceneStart: number}> = ({line, sceneStart}) => {
   const f = useCurrentFrame();
   return (
@@ -90,12 +92,13 @@ const Caption: React.FC<{line: Line; sceneStart: number}> = ({line, sceneStart})
         fontSize: 32,
         letterSpacing: '0.2em',
         color: '#fff',
+        textShadow: '0 2px 14px rgba(0,0,0,0.8)',
       }}
     >
       {line.words.map((w, i) => {
         const on = f >= lf(w.s, sceneStart);
         return (
-          <span key={i} style={{opacity: on ? 0.95 : 0.28, marginRight: 18, textShadow: on ? '0 0 18px rgba(255,255,255,0.8)' : 'none'}}>
+          <span key={i} style={{opacity: on ? 0.95 : 0.3, marginRight: 18}}>
             {w.t}
           </span>
         );
@@ -113,11 +116,13 @@ const useGroups = (line: Line, sceneStart: number, sceneEnd: number) => {
   });
 };
 
-const fitSize = (text: string, max: number, k: number) => Math.min(max, 1560 / (text.length * k));
+// aman dari terpotong layar: lebar maksimum 1300px
+const fitSize = (text: string, max: number, k: number) => Math.min(max, 1300 / (Math.max(text.length, 3) * k));
 
-/* ---------- KINETIC: kata raksasa menghantam dari berbagai arah ---------- */
-export const Kinetic: React.FC<P> = ({line, sceneStart, sceneEnd, index}) => {
+/* ---------- KINETIC ---------- */
+export const Kinetic: React.FC<P> = ({line, sceneStart, sceneEnd, index, font}) => {
   const f = useCurrentFrame();
+  const F = FONT[font];
   const items = useGroups(line, sceneStart, sceneEnd);
   const dirs: [number, number][] = [[-1, 0.15], [1, -0.1], [0.1, -1], [-0.1, 1]];
   return (
@@ -128,20 +133,22 @@ export const Kinetic: React.FC<P> = ({line, sceneStart, sceneEnd, index}) => {
         const sp = spring({frame: loc, fps: FPS, config: {damping: 12, stiffness: 170, mass: 0.65}});
         const ex = interpolate(f, [next, next + 12], [0, 1], {...clamp, easing: Easing.in(Easing.cubic)});
         const [dx, dy] = dirs[(i + index) % 4];
-        const size = fitSize(g.t, 330, 0.62);
-        const tilt = ((i + index) % 3 - 1) * 3;
+        const size = fitSize(g.t, 320 * (F.upper ? 1.1 : 1), F.wk);
+        const tilt = (((i + index) % 3) - 1) * 3;
         const rot = tilt + (1 - sp) * (i % 2 ? 16 : -16) + ex * (i % 2 ? 6 : -6);
-        const scale = (0.55 + 0.45 * sp) * (1 + ex * 0.45) * (1 + loc * 0.0006);
+        const scale = (0.55 + 0.45 * sp) * (1 + ex * 0.45) * (1 + loc * 0.0004);
         const common: React.CSSProperties = {
           position: 'absolute',
           inset: 0,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontFamily: montserrat,
-          fontWeight: 900,
+          fontFamily: F.family,
+          fontStyle: F.italic ? 'italic' : 'normal',
+          fontWeight: F.upper || font === 'montserrat' ? (font === 'montserrat' ? 900 : F.w) : F.w,
+          textTransform: F.upper ? 'uppercase' : 'none',
           fontSize: size,
-          letterSpacing: '-0.02em',
+          letterSpacing: '-0.01em',
           whiteSpace: 'nowrap',
           transform: `translate(${dx * (1 - sp) * 1100}px, ${dy * (1 - sp) * 700}px) rotate(${rot}deg) scale(${scale})`,
           opacity: (1 - ex) * Math.min(1, sp * 2),
@@ -157,7 +164,7 @@ export const Kinetic: React.FC<P> = ({line, sceneStart, sceneEnd, index}) => {
                     style={{
                       ...common,
                       color: '#fff',
-                      opacity: (1 - sp) * 0.38 / gi,
+                      opacity: ((1 - sp) * 0.38) / gi,
                       filter: `blur(${gi * 3}px)`,
                       transform: `translate(${dx * (1 - spg) * 1100}px, ${dy * (1 - spg) * 700}px) rotate(${rot}deg) scale(${scale})`,
                     }}
@@ -171,7 +178,7 @@ export const Kinetic: React.FC<P> = ({line, sceneStart, sceneEnd, index}) => {
                 ...common,
                 color: 'transparent',
                 WebkitTextStroke: '3px rgba(255,255,255,0.55)',
-                transform: `${common.transform} scale(1.1)`,
+                transform: `${common.transform} scale(1.08)`,
                 filter: 'blur(1px)',
               }}
             >
@@ -181,7 +188,7 @@ export const Kinetic: React.FC<P> = ({line, sceneStart, sceneEnd, index}) => {
               style={{
                 ...common,
                 color: '#fff',
-                textShadow: '0 0 60px rgba(255,255,255,0.55), 0 20px 50px rgba(0,0,0,0.55)',
+                textShadow: '0 0 60px rgba(255,255,255,0.5), 0 20px 50px rgba(0,0,0,0.6)',
                 filter: ex > 0 ? `blur(${ex * 16}px)` : `blur(${Math.max(0, (1 - sp) * 14)}px)`,
               }}
             >
@@ -195,7 +202,7 @@ export const Kinetic: React.FC<P> = ({line, sceneStart, sceneEnd, index}) => {
   );
 };
 
-/* ---------- EXTRUDE: huruf 3D bertumpuk, berputar masuk satu per satu ---------- */
+/* ---------- EXTRUDE ---------- */
 const extrusion = (depth: number) => {
   const parts: string[] = [];
   for (let d = 1; d <= depth; d++) {
@@ -207,29 +214,22 @@ const extrusion = (depth: number) => {
   parts.push('0 0 70px rgba(190,215,255,0.45)');
   return parts.join(',');
 };
-const EXTRUSION = extrusion(14);
+export const EXTRUSION = extrusion(14);
 
-export const Extrude: React.FC<P> = ({line, sceneStart, sceneEnd, index}) => {
+export const Extrude: React.FC<P> = ({line, sceneStart, sceneEnd, index, font}) => {
   const f = useCurrentFrame();
+  const F = FONT[font];
   const items = useGroups(line, sceneStart, sceneEnd);
-  const sceneF = f;
-  const yaw = -16 + Math.sin(sceneF / 70 + index) * 5;
-  const pitch = 7 + Math.cos(sceneF / 90) * 3;
+  const yaw = -16 + Math.sin(f / 70 + index) * 5;
+  const pitch = 7 + Math.cos(f / 90) * 3;
   return (
     <>
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          perspective: 1300,
-          transform: `translateY(40px)`,
-        }}
-      >
+      <div style={{position: 'absolute', inset: 0, perspective: 1300, transform: 'translateY(40px)'}}>
         {items.map(({g, i, s, next}) => {
           if (f < s - 3 || f > next + 14) return null;
           const loc = f - s;
           const ex = interpolate(f, [next, next + 12], [0, 1], {...clamp, easing: Easing.in(Easing.cubic)});
-          const size = fitSize(g.t, 300, 0.64);
+          const size = fitSize(g.t, 290 * (F.upper ? 1.1 : 1), F.wk + 0.02);
           return (
             <div
               key={i}
@@ -245,7 +245,18 @@ export const Extrude: React.FC<P> = ({line, sceneStart, sceneEnd, index}) => {
                 filter: ex > 0 ? `blur(${ex * 14}px)` : undefined,
               }}
             >
-              <div style={{display: 'flex', fontFamily: montserrat, fontWeight: 800, fontSize: size, color: '#eef3fb', letterSpacing: '-0.01em', whiteSpace: 'nowrap'}}>
+              <div
+                style={{
+                  display: 'flex',
+                  fontFamily: F.family,
+                  fontWeight: F.upper ? F.w : 800,
+                  textTransform: F.upper ? 'uppercase' : 'none',
+                  fontSize: size,
+                  color: '#eef3fb',
+                  letterSpacing: '-0.005em',
+                  whiteSpace: 'nowrap',
+                }}
+              >
                 {g.t.split('').map((ch, ci) => {
                   const p = spring({frame: loc - ci * 2.2, fps: FPS, config: {damping: 13, stiffness: 120, mass: 0.8}});
                   return (
@@ -274,4 +285,59 @@ export const Extrude: React.FC<P> = ({line, sceneStart, sceneEnd, index}) => {
   );
 };
 
-export type {Word};
+/* ---------- CREDIT: Present By Yamzzdev ---------- */
+export const Credit: React.FC<P> = () => {
+  const f = useCurrentFrame();
+  const p1 = interpolate(f, [0, 34], [0, 1], {...clamp, easing: eoExpo});
+  const name = 'Yamzzdev';
+  const line = interpolate(f, [46, 100], [0, 1], {...clamp, easing: eoExpo});
+  const yaw = -8 + Math.sin(f / 60) * 4;
+  return (
+    <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', perspective: 1300}}>
+      <div
+        style={{
+          fontFamily: FONT.poppins.family,
+          fontWeight: 300,
+          fontSize: 56,
+          letterSpacing: `${0.7 - p1 * 0.25}em`,
+          color: '#fff',
+          opacity: p1,
+          filter: `blur(${(1 - p1) * 16}px)`,
+          textShadow: '0 0 30px rgba(255,255,255,0.7), 0 4px 22px rgba(0,0,0,0.7)',
+          marginBottom: 10,
+        }}
+      >
+        Present By
+      </div>
+      <div style={{display: 'flex', transform: `rotateY(${yaw}deg) rotateX(5deg)`, transformStyle: 'preserve-3d', fontFamily: FONT.montserrat.family, fontWeight: 800, fontSize: 170, color: '#eef3fb'}}>
+        {name.split('').map((ch, ci) => {
+          const p = spring({frame: f - 14 - ci * 3, fps: FPS, config: {damping: 12, stiffness: 120, mass: 0.8}});
+          return (
+            <span
+              key={ci}
+              style={{
+                display: 'inline-block',
+                opacity: Math.min(1, p * 2.2),
+                transform: `rotateX(${(1 - p) * -95}deg) translateY(${(1 - p) * 120}px) translateZ(${(1 - p) * -250}px)`,
+                transformOrigin: '50% 100%',
+                textShadow: EXTRUSION,
+              }}
+            >
+              {ch}
+            </span>
+          );
+        })}
+      </div>
+      <div
+        style={{
+          marginTop: 22,
+          height: 5,
+          width: 900 * line,
+          borderRadius: 4,
+          background: 'linear-gradient(90deg, rgba(255,255,255,0), #fff, rgba(255,255,255,0))',
+          boxShadow: '0 0 30px rgba(180,220,255,0.9)',
+        }}
+      />
+    </div>
+  );
+};

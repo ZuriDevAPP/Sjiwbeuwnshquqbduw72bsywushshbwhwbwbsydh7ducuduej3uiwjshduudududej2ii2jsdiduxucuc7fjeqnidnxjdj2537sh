@@ -1,11 +1,10 @@
 import React from 'react';
 import {AbsoluteFill, Audio, Easing, Sequence, interpolate, staticFile, useCurrentFrame} from 'remotion';
-import {AUDIO_OFFSET, DURATION, FPS, LINES, SCENES, fr} from './data';
+import {AUDIO_OFFSET, DURATION, FPS, LINES, OVERLAP, SCENES, WM_TEXT, fr} from './data';
 import {Grain, LightLeaks} from './Deco';
 import {Scene} from './Scene';
 import {FontLoader} from './fonts';
 
-const OVERLAP = 14;
 const BAR = 60;
 const BAR0 = 230;
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
@@ -44,6 +43,24 @@ const VideoInner: React.FC = () => {
       />
       <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: bar, background: '#000'}} />
       <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: bar, background: '#000'}} />
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 720,
+          textAlign: 'center',
+          fontFamily: 'PoppinsL, sans-serif',
+          fontWeight: 500,
+          fontSize: 38,
+          letterSpacing: '0.14em',
+          color: 'rgba(255,255,255,0.22)',
+          textShadow: '0 2px 10px rgba(0,0,0,0.28)',
+          pointerEvents: 'none',
+        }}
+      >
+        {WM_TEXT}
+      </div>
       <Grain />
       <AbsoluteFill style={{background: '#000', opacity: Math.max(fadeIn, fadeOut)}} />
     </AbsoluteFill>

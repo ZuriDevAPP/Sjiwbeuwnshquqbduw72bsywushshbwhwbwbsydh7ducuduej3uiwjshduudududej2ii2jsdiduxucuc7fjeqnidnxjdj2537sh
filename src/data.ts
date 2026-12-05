@@ -55,30 +55,40 @@ export const groupWords = (words: Word[]): Word[] => {
   return out;
 };
 
+export const OVERLAP = 22;
+export const WM_TEXT = 'Tiktok : @ymzzzoff';
+
+import type {FontKey} from './fonts';
+
 export type Tone = 'light' | 'dark';
-export type TypeStyle = 'whisper' | 'kinetic' | 'extrude';
+export type TypeStyle = 'whisper' | 'kinetic' | 'extrude' | 'credit';
 export type Deco = 'polaroids' | 'ribbons' | 'swoosh' | 'rain' | 'none';
+export type Mode = 'blur' | 'full' | 'card';
+export type ClipKey = 'a' | 'b' | 'c';
 
 export type SceneCfg = {
   tone: Tone;
   type: TypeStyle;
+  mode: Mode;
+  font: FontKey;
   deco: Deco[];
-  clip: 'a' | 'b' | 'c';
-  from: number; // detik di dalam klip
+  clip: ClipKey;
+  from: number; // detik di dalam klip (latar)
+  card?: {clip: ClipKey; from: number};
   photos: [string, string, string];
   polAt: number; // index kata saat polaroid muncul
 };
 
 export const SCENES: SceneCfg[] = [
-  {tone: 'light', type: 'whisper', deco: ['polaroids'], clip: 'a', from: 12, photos: ['p1', 'p4', 'p3'], polAt: 3},
-  {tone: 'dark', type: 'kinetic', deco: [], clip: 'b', from: 0, photos: ['p5', 'p6', 'p7'], polAt: 0},
-  {tone: 'dark', type: 'whisper', deco: ['ribbons', 'polaroids'], clip: 'b', from: 8, photos: ['p10', 'p2', 'p8'], polAt: 1},
-  {tone: 'dark', type: 'extrude', deco: ['rain'], clip: 'c', from: 0, photos: ['p7', 'p8', 'p5'], polAt: 0},
-  {tone: 'light', type: 'whisper', deco: ['polaroids'], clip: 'a', from: 0, photos: ['p3', 'p9', 'p12'], polAt: 2},
-  {tone: 'dark', type: 'kinetic', deco: [], clip: 'b', from: 12.5, photos: ['p1', 'p4', 'p6'], polAt: 0},
-  {tone: 'dark', type: 'whisper', deco: ['swoosh', 'polaroids'], clip: 'a', from: 20, photos: ['p12', 'p9', 'p2'], polAt: 1},
-  {tone: 'dark', type: 'extrude', deco: ['rain'], clip: 'b', from: 4, photos: ['p9', 'p10', 'p11'], polAt: 0},
-  {tone: 'light', type: 'whisper', deco: ['polaroids'], clip: 'c', from: 6, photos: ['p8', 'p7', 'p5'], polAt: 1},
-  {tone: 'dark', type: 'kinetic', deco: [], clip: 'a', from: 1, photos: ['p3', 'p2', 'p1'], polAt: 0},
-  {tone: 'dark', type: 'extrude', deco: ['polaroids'], clip: 'b', from: 14, photos: ['p1', 'p5', 'p4'], polAt: 0},
+  {tone: 'light', type: 'whisper', mode: 'blur', font: 'playfair', deco: ['polaroids'], clip: 'a', from: 12, photos: ['p1', 'p4', 'p3'], polAt: 3},
+  {tone: 'dark', type: 'kinetic', mode: 'full', font: 'anton', deco: [], clip: 'b', from: 0, photos: ['p5', 'p6', 'p7'], polAt: 0},
+  {tone: 'dark', type: 'whisper', mode: 'card', font: 'script', deco: ['ribbons'], clip: 'b', from: 8, card: {clip: 'c', from: 2}, photos: ['p10', 'p2', 'p8'], polAt: 1},
+  {tone: 'dark', type: 'extrude', mode: 'full', font: 'montserrat', deco: ['rain'], clip: 'c', from: 0, photos: ['p7', 'p8', 'p5'], polAt: 0},
+  {tone: 'light', type: 'whisper', mode: 'blur', font: 'poppins', deco: ['polaroids'], clip: 'a', from: 0, photos: ['p3', 'p9', 'p12'], polAt: 2},
+  {tone: 'dark', type: 'kinetic', mode: 'full', font: 'bebas', deco: [], clip: 'a', from: 14, photos: ['p1', 'p4', 'p6'], polAt: 0},
+  {tone: 'dark', type: 'whisper', mode: 'card', font: 'cinzel', deco: ['swoosh'], clip: 'a', from: 20, card: {clip: 'b', from: 9}, photos: ['p12', 'p9', 'p2'], polAt: 1},
+  {tone: 'dark', type: 'extrude', mode: 'full', font: 'anton', deco: ['rain'], clip: 'b', from: 4, photos: ['p9', 'p10', 'p11'], polAt: 0},
+  {tone: 'light', type: 'whisper', mode: 'blur', font: 'script', deco: ['polaroids'], clip: 'c', from: 6, photos: ['p8', 'p7', 'p5'], polAt: 1},
+  {tone: 'dark', type: 'kinetic', mode: 'card', font: 'montserrat', deco: [], clip: 'a', from: 1, card: {clip: 'c', from: 5}, photos: ['p3', 'p2', 'p1'], polAt: 0},
+  {tone: 'dark', type: 'credit', mode: 'blur', font: 'montserrat', deco: [], clip: 'b', from: 14, photos: ['p1', 'p5', 'p4'], polAt: 0},
 ];
