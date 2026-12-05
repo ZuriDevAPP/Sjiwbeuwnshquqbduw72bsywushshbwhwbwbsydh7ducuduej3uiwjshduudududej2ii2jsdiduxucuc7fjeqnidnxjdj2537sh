@@ -31,9 +31,9 @@ export const Polaroid: React.FC<{
         top: y,
         width: w,
         opacity: op,
-        transform: `translate3d(0, ${(1 - sp) * 220 + bob - ex * 80}px, ${(1 - sp) * -300}px) rotate(${
+        transform: `perspective(900px) translate3d(0, ${(1 - sp) * 220 + bob - ex * 80}px, ${(1 - sp) * -300}px) rotate(${
           rot + (1 - sp) * 30 + sway
-        }deg) scale(${scale})`,
+        }deg) rotateY(${(1 - sp) * 60 + Math.sin(f / 52 + seed) * 9}deg) rotateX(${Math.cos(f / 61 + seed) * 5}deg) scale(${scale})`,
         background: '#fbfaf6',
         padding: `${w * 0.04}px ${w * 0.04}px ${w * 0.17}px`,
         boxShadow: '0 30px 60px rgba(0,0,0,0.45), 0 4px 10px rgba(0,0,0,0.25)',

@@ -113,3 +113,93 @@ export const LightLeaks: React.FC = () => {
     </div>
   );
 };
+
+export const Flare: React.FC<{delay?: number; y?: number}> = ({delay = 0, y = 540}) => {
+  const f = useCurrentFrame() - delay;
+  if (f < 0 || f > 44) return null;
+  const x = interpolate(f, [0, 44], [-2200, 2300], {easing: Easing.inOut(Easing.cubic)});
+  const op = Math.sin((f / 44) * Math.PI);
+  return (
+    <div style={{position: 'absolute', inset: 0, mixBlendMode: 'screen', pointerEvents: 'none', overflow: 'hidden'}}>
+      <div
+        style={{
+          position: 'absolute',
+          left: x,
+          top: y - 4,
+          width: 1800,
+          height: 8,
+          opacity: op,
+          background: 'linear-gradient(90deg, rgba(120,200,255,0), rgba(160,225,255,0.95) 40%, #fff 50%, rgba(255,190,230,0.95) 60%, rgba(255,150,220,0))',
+          filter: 'blur(3px)',
+          boxShadow: '0 0 60px 20px rgba(150,210,255,0.5)',
+        }}
+      />
+    </div>
+  );
+};
+
+export const Rays: React.FC = () => {
+  const f = useCurrentFrame();
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: -400,
+        opacity: 0.28,
+        mixBlendMode: 'screen',
+        background: `repeating-conic-gradient(from ${f * 0.12}deg at 50% 8%, rgba(255,255,255,0.9) 0deg 3deg, rgba(255,255,255,0) 3deg 11deg)`,
+        WebkitMaskImage: 'radial-gradient(ellipse at 50% 8%, #000 0%, rgba(0,0,0,0) 70%)',
+        maskImage: 'radial-gradient(ellipse at 50% 8%, #000 0%, rgba(0,0,0,0) 70%)',
+        pointerEvents: 'none',
+      }}
+    />
+  );
+};
+
+export const Grain: React.FC = () => {
+  const f = useCurrentFrame();
+  return (
+    <svg
+      width={480}
+      height={270}
+      style={{position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: 0.11, mixBlendMode: 'overlay', pointerEvents: 'none'}}
+      preserveAspectRatio="none"
+    >
+      <filter id="grain">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="1" seed={f % 12} stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+      <rect width="100%" height="100%" filter="url(#grain)" />
+    </svg>
+  );
+};
+
+export const Rings: React.FC<{times: number[]}> = ({times}) => {
+  const f = useCurrentFrame();
+  return (
+    <div style={{position: 'absolute', inset: 0, pointerEvents: 'none'}}>
+      {times.map((t, i) => {
+        const d = f - t;
+        if (d < 0 || d > 28) return null;
+        const k = d / 28;
+        return (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              left: W / 2 - 300,
+              top: H / 2 - 300,
+              width: 600,
+              height: 600,
+              borderRadius: '50%',
+              border: `${4 - k * 3}px solid rgba(255,255,255,0.7)`,
+              opacity: (1 - k) * 0.7,
+              transform: `scale(${0.2 + Easing.out(Easing.cubic)(k) * 3.2})`,
+              boxShadow: '0 0 40px rgba(255,255,255,0.4)',
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+};

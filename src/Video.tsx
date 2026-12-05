@@ -1,16 +1,25 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Audio, Easing, Sequence, interpolate, staticFile, useCurrentFrame} from 'remotion';
 import {AUDIO_OFFSET, DURATION, FPS, LINES, SCENES, fr} from './data';
-import {LightLeaks} from './Deco';
+import {Grain, LightLeaks} from './Deco';
 import {Scene} from './Scene';
+import {FontLoader} from './fonts';
 
 const OVERLAP = 14;
 const BAR = 60;
+const BAR0 = 230;
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
-export const Video: React.FC = () => {
+export const Video: React.FC = () => (
+  <FontLoader>
+    <VideoInner />
+  </FontLoader>
+);
+
+const VideoInner: React.FC = () => {
   const f = useCurrentFrame();
   const fadeIn = interpolate(f, [0, 12], [1, 0], clamp);
+  const bar = interpolate(f, [0, 40], [BAR0, BAR], {...clamp, easing: Easing.out(Easing.cubic)});
   const fadeOut = interpolate(f, [DURATION - 30, DURATION - 2], [0, 1], clamp);
   return (
     <AbsoluteFill style={{background: '#000'}}>
@@ -33,8 +42,9 @@ export const Video: React.FC = () => {
       <AbsoluteFill
         style={{background: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.35) 100%)', pointerEvents: 'none'}}
       />
-      <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: BAR, background: '#000'}} />
-      <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: BAR, background: '#000'}} />
+      <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: bar, background: '#000'}} />
+      <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: bar, background: '#000'}} />
+      <Grain />
       <AbsoluteFill style={{background: '#000', opacity: Math.max(fadeIn, fadeOut)}} />
     </AbsoluteFill>
   );

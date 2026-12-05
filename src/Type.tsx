@@ -148,6 +148,24 @@ export const Kinetic: React.FC<P> = ({line, sceneStart, sceneEnd, index}) => {
         };
         return (
           <React.Fragment key={i}>
+            {sp < 0.97 &&
+              [1, 2, 3].map((gi) => {
+                const spg = Math.max(0, sp - gi * 0.09);
+                return (
+                  <div
+                    key={gi}
+                    style={{
+                      ...common,
+                      color: '#fff',
+                      opacity: (1 - sp) * 0.38 / gi,
+                      filter: `blur(${gi * 3}px)`,
+                      transform: `translate(${dx * (1 - spg) * 1100}px, ${dy * (1 - spg) * 700}px) rotate(${rot}deg) scale(${scale})`,
+                    }}
+                  >
+                    {g.t}
+                  </div>
+                );
+              })}
             <div
               style={{
                 ...common,
